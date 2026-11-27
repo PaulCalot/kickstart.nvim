@@ -232,6 +232,17 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function() vim.hl.on_yank() end,
 })
 
+-- markdown specific config
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.spell = true
+    vim.opt_local.conceallevel = 2
+  end,
+})
+
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
@@ -931,6 +942,110 @@ require('lazy').setup({
       'nvim-telescope/telescope.nvim',
       -- 'ibhagwan/fzf-lua',
       -- 'echasnovski/mini.pick',
+    },
+  },
+  -- molten-nvim / image.nvim for jupyter notebook (as .py with cells) integration
+  -- image is required by molten
+  {
+    'benlubas/molten-nvim',
+    version = '^1.0.0', -- use version <2.0.0 to avoid breaking changes
+    dependencies = { '3rd/image.nvim' },
+    build = ':UpdateRemotePlugins',
+    init = function()
+      vim.g.python3_host_prog = vim.fn.expand '~/.config/nvim/env/pynvim/bin/python'
+      vim.g.molten_auto_open_output = false
+      vim.g.molten_image_provider = 'image.nvim'
+      vim.g.molten_wrap_output = true
+      vim.g.molten_virt_text_output = true
+      vim.g.molten_cover_empty_lines = true
+      -- vim.g.molten_virt_lines_off_by_1 = true
+    end,
+    keys = {
+      -- https://github.com/benlubas/molten-nvim/blob/main/docs/Notebook-Setup.md
+      { '<leader>me', '<cmd>MoltenEvaluateOperator<cr>', desc = 'Evaluate Operator' },
+      { '<leader>mos', '<cmd>MoltenEnterOutput<cr>', desc = 'Open Output Window' },
+      { '<leader>mrr', '<cmd>MoltenReevaluateCell<cr>', desc = 'Re-evaluate Cell' },
+    },
+  },
+  {
+    '3rd/image.nvim',
+    build = false, -- so that it doesn't build the rock https://github.com/3rd/image.nvim/issues/91#issuecomment-2453430239
+    opts = {
+      backend = 'kitty', -- whatever backend you would like to use
+      max_width = 100,
+      max_height = 12,
+      max_height_window_percentage = math.huge,
+      max_width_window_percentage = math.huge,
+      window_overlap_clear_enabled = true, -- toggles images when windows are overlapped
+      window_overlap_clear_ft_ignore = { 'cmp_menu', 'cmp_docs', '' },
+    },
+  },
+  -- to navigate notebooks
+  {
+    'GCBallesteros/NotebookNavigator.nvim',
+    keys = {
+      { ']h', function() require('notebook-navigator').move_cell 'd' end },
+      { '[h', function() require('notebook-navigator').move_cell 'u' end },
+      { '<leader>X', "<cmd>lua require('notebook-navigator').run_cell()<cr>" },
+      { '<leader>x', "<cmd>lua require('notebook-navigator').run_and_move()<cr>" },
+    },
+    dependencies = {
+      'echasnovski/mini.comment',
+      -- 'hkupty/iron.nvim', -- repl provider
+      -- "akinsho/toggleterm.nvim", -- alternative repl provider
+      'benlubas/molten-nvim', -- alternative repl provider
+      'anuvyklack/hydra.nvim',
+    },
+    event = 'VeryLazy',
+    config = function()
+      local nn = require 'notebook-navigator'
+      nn.setup { activate_hydra_keys = '<leader>h' }
+    end,
+  },
+  -- for auto-conversion to .ipynb <-> .py
+  {
+    'GCBallesteros/jupytext.nvim',
+    config = true,
+    -- Depending on your nvim distro or config you may need to make the loading not lazy
+    -- lazy=false,
+    --
+    opts = {
+      style = 'percent',
+      output_extension = 'py',
+      force_ft = 'python',
+      -- Pass default metadata to jupytext CLI when opening bare files
+      custom_language_formatting = {
+        python = {
+          extension = 'py',
+          style = 'percent',
+          comment_prefix = '#',
+        },
+      },
+    },
+  },
+
+  -- Markdown-centered setup
+  -- soure : https://nextdoorhacker.com/2025/12/26/neovim-for-blog-writing-plugins-keymaps-and-a-cheatsheet/
+  {
+    'folke/zen-mode.nvim',
+    opts = {},
+    keys = {
+      { '<leader>z', '<cmd>ZenMode<cr>', desc = 'Zen Mode' },
+    },
+  },
+  -- keep you focus on the current paragraph
+  {
+    'folke/twilight.nvim',
+    opts = {},
+  },
+  -- render markdown
+  {
+    'MeanderingProgrammer/render-markdown.nvim',
+    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
+    ft = { 'markdown' },
+    opts = {},
+    keys = {
+      { '<leader>mr', '<cmd>RenderMarkdown toggle<cr>', desc = 'Toggle markdown rendering' },
     },
   },
 
